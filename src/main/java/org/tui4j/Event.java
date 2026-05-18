@@ -1,18 +1,15 @@
 package org.tui4j;
 
-import org.tui4j.key.Key;
 
-public sealed interface Event {
+public sealed interface Event<M>{
 
-    record KeyHit(Key key) implements Event {
+
+
+    record Update<M>(M message) implements Event<M> {
 
     }
 
-    record WindowResize() implements Event {
-        public static final WindowResize INSTANCE = new WindowResize();
-    }
-
-    record Exit() implements Event {
-        public static final Exit INSTANCE = new Exit();
+    record Redraw<M>() implements Event<M> {
+        public static final Redraw<?> INSTANCE = new Redraw<>();
     }
 }

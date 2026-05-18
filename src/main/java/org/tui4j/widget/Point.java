@@ -1,4 +1,4 @@
-package org.tui4j.widget.core;
+package org.tui4j.widget;
 
 public record Point(int rowIdx, int columnIdx) {
 
@@ -6,6 +6,10 @@ public record Point(int rowIdx, int columnIdx) {
         if (rowIdx < 0 || columnIdx < 0) {
             throw new IllegalArgumentException();
         }
+    }
+
+    public static Point zero() {
+        return new Point(0,0);
     }
 
     public Point moveRight(final int movements) {
@@ -17,7 +21,12 @@ public record Point(int rowIdx, int columnIdx) {
     }
 
     public Point moveLeft() {
-        return new Point(this.rowIdx, this.columnIdx - 1);
+        return this.moveLeft(1);
+    }
+
+
+    public Point moveLeft(final int movements) {
+        return new Point(this.rowIdx, this.columnIdx - movements);
     }
 
     public Point moveUp() {

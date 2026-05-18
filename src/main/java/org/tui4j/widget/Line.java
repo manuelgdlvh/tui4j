@@ -1,4 +1,4 @@
-package org.tui4j.widget.core;
+package org.tui4j.widget;
 
 public sealed interface Line {
 

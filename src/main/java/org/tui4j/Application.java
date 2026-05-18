@@ -2,7 +2,7 @@ package org.tui4j;
 
 public interface Application<M> {
 
-    Widget view();
+    Widget<M> view();
 
     void update(M message);
 }

@@ -7,7 +7,10 @@ import org.jline.utils.InfoCmp;
 import org.tui4j.event.EventStream;
 import org.tui4j.event.source.KeyReader;
 import org.tui4j.event.source.SignalHandler;
-import org.tui4j.widget.core.Layout;
+import org.tui4j.key.Key;
+import org.tui4j.widget.Layout;
+import org.tui4j.widget.NavMap;
+import org.tui4j.widget.State;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -36,29 +39,50 @@ public final class Runner<M> {
 
     public void run() throws InterruptedException {
         this.terminal.enterRawMode();
-        this.draw();
+
+        Widget<M> view = this.app.view();
+        final State.Tree tree = view.tree();
+        final NavMap navMap = new NavMap(tree);
+
+        this.draw(tree, view);
         while (!Thread.currentThread().isInterrupted()) {
 
-            final Event event = this.eventSink.poll();
-            switch (event) {
-                case Event.KeyHit keyHit -> {
-
-                    // Add listeners of this event?
-
-                }
-                case Event.WindowResize windowResize -> this.draw();
-                case Event.Exit exit -> {
+            final ShellEvent shellEvent = this.eventSink.poll();
+            switch (shellEvent) {
+                case ShellEvent.Exit _ -> {
                     return;
                 }
+                case ShellEvent.KeyHit keyHit when keyHit.key().equals(Key.TAB) -> navMap.move();
+                case ShellEvent.KeyHit keyHit when keyHit.key().equals(Key.ESC) -> navMap.jumpUp();
+                case ShellEvent.KeyHit _, ShellEvent.WindowResize _ -> {
+                    final Event<M> event = view.onShellEvent(tree, shellEvent);
+                    if (event == null) {
+                        continue;
+                    }
+
+                    switch (event) {
+                        case Event.Update<M> update -> {
+                            this.app.update(update.message());
+                            view = this.app.view();
+                            if (tree.reconcile(view)) {
+                                navMap.reconcile(tree);
+                            }
+                        }
+                        case Event.Redraw<M> _ -> {
+                        }
+                    }
+                }
             }
+
+            this.draw(tree, view);
         }
     }
 
 
-    public void draw() {
+    public void draw(final State.Tree tree, final Widget<M> view) {
 
         final Layout layout = Layout.empty(this.terminal.getSize());
-        this.app.view().render(layout);
+        view.draw(tree, layout);
 
         final PrintWriter writer = this.terminal.writer();
 

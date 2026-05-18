@@ -1,14 +1,20 @@
-package org.tui4j.widget.core;
+package org.tui4j.widget;
 
 import org.jline.terminal.Size;
 
 import java.util.Arrays;
 
 public record Layout(
-        char[][] matrix,
+        Cell[][] matrix,
         Point offset,
         Size size
 ) {
+
+
+    public record Cell(Color color, char value) {
+
+    }
+
 
     public static Layout empty(final Size size) {
 
@@ -16,12 +22,12 @@ public record Layout(
             throw new IllegalArgumentException();
         }
 
-        final char[][] matrix = new char[size.getRows()][size.getColumns()];
+        final Cell[][] matrix = new Cell[size.getRows()][size.getColumns()];
         for (int rowIdx = 0; rowIdx < size.getRows(); rowIdx++) {
-            Arrays.fill(matrix[rowIdx], ' ');
+            Arrays.fill(matrix[rowIdx], new Cell(Color.WHITE, ' '));
         }
 
-        final Point offset = new Point(0, 0);
+        final Point offset = Point.zero();
         return new Layout(
                 matrix,
                 offset,
@@ -29,7 +35,7 @@ public record Layout(
         );
     }
 
-    public void setPoint(final Point point, final char value) {
+    public void setPoint(final Point point, final Cell cell) {
 
         final int rowIdx = this.offset.rowIdx() + point.rowIdx();
         final int columnIdx = this.offset.columnIdx() + point.columnIdx();
@@ -37,10 +43,10 @@ public record Layout(
             throw new IllegalArgumentException();
         }
 
-        this.matrix[rowIdx][columnIdx] = value;
+        this.matrix[rowIdx][columnIdx] = cell;
     }
 
-    public void setLine(final Line line, final char value) {
+    public void setLine(final Line line, final Cell cell) {
 
         final Point origin = line.origin();
         for (int i = 0; i < line.size(); i++) {
@@ -49,21 +55,21 @@ public record Layout(
                 case Line.Vertical _ -> new Point(origin.rowIdx() + i, origin.columnIdx());
             };
 
-            this.setPoint(point, value);
+            this.setPoint(point, cell);
         }
 
     }
 
 
-    public Layout split(Point topLef, Size size) {
+    public Layout split(Point topLeft, Size size) {
 
         if (size.getRows() <= 0 || size.getColumns() <= 0) {
             throw new IllegalArgumentException();
         }
 
         final Point offset = new Point(
-                this.offset.rowIdx() + topLef.rowIdx(),
-                this.offset.columnIdx() + topLef.columnIdx()
+                this.offset.rowIdx() + topLeft.rowIdx(),
+                this.offset.columnIdx() + topLeft.columnIdx()
         );
 
         if (offset.rowIdx() + size.getRows() > matrix.length || offset.columnIdx() + size.getColumns() > matrix[0].length) {
@@ -77,17 +83,19 @@ public record Layout(
         );
     }
 
+
     public String frame() {
         final StringBuilder frame = new StringBuilder(
                 this.size.getRows() * this.size.getColumns()
         );
 
-        for (int rowIdx = 0; rowIdx < this.size.getRows(); rowIdx++) {
-            frame.append(
-                    this.matrix[this.offset.rowIdx() + rowIdx],
-                    this.offset.columnIdx(),
-                    this.size.getColumns()
-            );
+        for (int rowIdx = this.offset.rowIdx(); rowIdx < this.offset.rowIdx() + this.size.getRows(); rowIdx++) {
+            for (int columnIdx = this.offset.columnIdx(); columnIdx < this.offset.columnIdx() + this.size.getColumns(); columnIdx++) {
+                final Cell cell = this.matrix[rowIdx][columnIdx];
+                frame.append(cell.color.code())
+                        .append(cell.value)
+                        .append("\u001B[0m");
+            }
         }
 
         return frame.toString();

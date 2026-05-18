@@ -1,6 +1,6 @@
 package org.tui4j.event;
 
-import org.tui4j.Event;
+import org.tui4j.ShellEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,10 +15,10 @@ public class EventStream {
     }
 
     @SuppressWarnings("preview")
-    public Event poll() throws InterruptedException {
+    public ShellEvent poll() throws InterruptedException {
 
         try (var scope = StructuredTaskScope.open(
-                StructuredTaskScope.Joiner.<Event>anySuccessfulResultOrThrow())) {
+                StructuredTaskScope.Joiner.<ShellEvent>anySuccessfulResultOrThrow())) {
             for (Source source : this.eventSources) {
                 scope.fork(source::poll);
             }
@@ -30,7 +30,7 @@ public class EventStream {
 
     @FunctionalInterface
     public interface Source {
-        Event poll() throws InterruptedException;
+        ShellEvent poll() throws InterruptedException;
     }
 
 

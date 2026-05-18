@@ -3,7 +3,7 @@ package org.tui4j.event.source;
 import org.jline.keymap.BindingReader;
 import org.jline.keymap.KeyMap;
 import org.jline.utils.NonBlockingReader;
-import org.tui4j.Event;
+import org.tui4j.ShellEvent;
 import org.tui4j.event.EventStream;
 import org.tui4j.key.Key;
 
@@ -22,11 +22,11 @@ public class KeyReader implements EventStream.Source {
 
     private void initBindings() {
         Arrays.stream(Key.values())
-                .forEach(key -> bindings.bind(key, key.sequence()));
+                .forEach(key -> bindings.bind(key, key.value()));
     }
 
     @Override
-    public Event poll() {
-        return new Event.KeyHit(this.reader.readBinding(this.bindings));
+    public ShellEvent poll() {
+        return new ShellEvent.KeyHit(this.reader.readBinding(this.bindings));
     }
 }

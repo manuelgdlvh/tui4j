@@ -3,92 +3,107 @@ package org.tui4j.key;
 public enum Key {
 
     // Uppercase
-    UPPER_A("A"),
-    UPPER_B("B"),
-    UPPER_C("C"),
-    UPPER_D("D"),
-    UPPER_E("E"),
-    UPPER_F("F"),
-    UPPER_G("G"),
-    UPPER_H("H"),
-    UPPER_I("I"),
-    UPPER_J("J"),
-    UPPER_K("K"),
-    UPPER_L("L"),
-    UPPER_M("M"),
-    UPPER_N("N"),
-    UPPER_O("O"),
-    UPPER_P("P"),
-    UPPER_Q("Q"),
-    UPPER_R("R"),
-    UPPER_S("S"),
-    UPPER_T("T"),
-    UPPER_U("U"),
-    UPPER_V("V"),
-    UPPER_W("W"),
-    UPPER_X("X"),
-    UPPER_Y("Y"),
-    UPPER_Z("Z"),
+    UPPER_A(Type.CHAR, "A"),
+    UPPER_B(Type.CHAR, "B"),
+    UPPER_C(Type.CHAR, "C"),
+    UPPER_D(Type.CHAR, "D"),
+    UPPER_E(Type.CHAR, "E"),
+    UPPER_F(Type.CHAR, "F"),
+    UPPER_G(Type.CHAR, "G"),
+    UPPER_H(Type.CHAR, "H"),
+    UPPER_I(Type.CHAR, "I"),
+    UPPER_J(Type.CHAR, "J"),
+    UPPER_K(Type.CHAR, "K"),
+    UPPER_L(Type.CHAR, "L"),
+    UPPER_M(Type.CHAR, "M"),
+    UPPER_N(Type.CHAR, "N"),
+    UPPER_O(Type.CHAR, "O"),
+    UPPER_P(Type.CHAR, "P"),
+    UPPER_Q(Type.CHAR, "Q"),
+    UPPER_R(Type.CHAR, "R"),
+    UPPER_S(Type.CHAR, "S"),
+    UPPER_T(Type.CHAR, "T"),
+    UPPER_U(Type.CHAR, "U"),
+    UPPER_V(Type.CHAR, "V"),
+    UPPER_W(Type.CHAR, "W"),
+    UPPER_X(Type.CHAR, "X"),
+    UPPER_Y(Type.CHAR, "Y"),
+    UPPER_Z(Type.CHAR, "Z"),
 
     // Lowercase
-    LOWER_A("a"),
-    LOWER_B("b"),
-    LOWER_C("c"),
-    LOWER_D("d"),
-    LOWER_E("e"),
-    LOWER_F("f"),
-    LOWER_G("g"),
-    LOWER_H("h"),
-    LOWER_I("i"),
-    LOWER_J("j"),
-    LOWER_K("k"),
-    LOWER_L("l"),
-    LOWER_M("m"),
-    LOWER_N("n"),
-    LOWER_O("o"),
-    LOWER_P("p"),
-    LOWER_Q("q"),
-    LOWER_R("r"),
-    LOWER_S("s"),
-    LOWER_T("t"),
-    LOWER_U("u"),
-    LOWER_V("v"),
-    LOWER_W("w"),
-    LOWER_X("x"),
-    LOWER_Y("y"),
-    LOWER_Z("z"),
+    LOWER_A(Type.CHAR, "a"),
+    LOWER_B(Type.CHAR, "b"),
+    LOWER_C(Type.CHAR, "c"),
+    LOWER_D(Type.CHAR, "d"),
+    LOWER_E(Type.CHAR, "e"),
+    LOWER_F(Type.CHAR, "f"),
+    LOWER_G(Type.CHAR, "g"),
+    LOWER_H(Type.CHAR, "h"),
+    LOWER_I(Type.CHAR, "i"),
+    LOWER_J(Type.CHAR, "j"),
+    LOWER_K(Type.CHAR, "k"),
+    LOWER_L(Type.CHAR, "l"),
+    LOWER_M(Type.CHAR, "m"),
+    LOWER_N(Type.CHAR, "n"),
+    LOWER_O(Type.CHAR, "o"),
+    LOWER_P(Type.CHAR, "p"),
+    LOWER_Q(Type.CHAR, "q"),
+    LOWER_R(Type.CHAR, "r"),
+    LOWER_S(Type.CHAR, "s"),
+    LOWER_T(Type.CHAR, "t"),
+    LOWER_U(Type.CHAR, "u"),
+    LOWER_V(Type.CHAR, "v"),
+    LOWER_W(Type.CHAR, "w"),
+    LOWER_X(Type.CHAR, "x"),
+    LOWER_Y(Type.CHAR, "y"),
+    LOWER_Z(Type.CHAR, "z"),
 
     // Digits
-    DIGIT_0("0"),
-    DIGIT_1("1"),
-    DIGIT_2("2"),
-    DIGIT_3("3"),
-    DIGIT_4("4"),
-    DIGIT_5("5"),
-    DIGIT_6("6"),
-    DIGIT_7("7"),
-    DIGIT_8("8"),
-    DIGIT_9("9"),
+    DIGIT_0(Type.CHAR, "0"),
+    DIGIT_1(Type.CHAR, "1"),
+    DIGIT_2(Type.CHAR, "2"),
+    DIGIT_3(Type.CHAR, "3"),
+    DIGIT_4(Type.CHAR, "4"),
+    DIGIT_5(Type.CHAR, "5"),
+    DIGIT_6(Type.CHAR, "6"),
+    DIGIT_7(Type.CHAR, "7"),
+    DIGIT_8(Type.CHAR, "8"),
+    DIGIT_9(Type.CHAR, "9"),
+    SPACE(Type.CHAR, " "),
 
     // Controls
-    ESC("\u001B"),
-    ENTER("\n"),
-    TAB("\t"),
-    BACKSPACE("\u007F"),
+    ESC(Type.CONTROL, "\u001B"),
+    ENTER(Type.CONTROL, "\r"),
+    TAB(Type.CONTROL, "\t"),
+    BACKSPACE(Type.CONTROL, "\u007F"),
 
     // ANSI Arrows
-    ARROW_UP("\u001B[A"),
-    ARROW_DOWN("\u001B[B"),
-    ARROW_LEFT("\u001B[D"),
-    ARROW_RIGHT("\u001B[C");
+    ARROW_UP(Type.CONTROL, "\u001B[A"),
+    ARROW_DOWN(Type.CONTROL, "\u001B[B"),
+    ARROW_LEFT(Type.CONTROL, "\u001B[D"),
+    ARROW_RIGHT(Type.CONTROL, "\u001B[C");
 
-    private final CharSequence sequence;
 
-    Key(CharSequence sequence) {
-        this.sequence = sequence;
+    private final Type type;
+    private final CharSequence value;
+
+
+    Key(Type type, CharSequence value) {
+        this.type = type;
+        this.value = value;
     }
 
-    public CharSequence sequence() {
-        return sequence;
+    public enum Type {
+        CHAR,
+        CONTROL
     }
+
+    public CharSequence value() {
+        return this.value;
+    }
+
+    public Type type() {
+        return this.type;
+    }
+
 }
