@@ -3,18 +3,21 @@ package org.tui4j.widget;
 import java.util.*;
 
 
-// TODO: As the State.Tree. after widget tree changes this should be reconcilied
 public class NavMap {
 
     private FocusId focused;
     private Map<Integer, List<State.Focusable>> focusableTree;
 
 
-    public NavMap(final State.Tree tree) {
+    private NavMap(final State.Tree tree) {
         this.focusableTree = this.init(tree);
         this.focused = new FocusId(0, 0);
         Optional.ofNullable(this.focusableTree.get(this.focused.level))
                 .ifPresent(focusableList -> focusableList.getFirst().focus());
+    }
+
+    public static NavMap from(final State.Tree tree) {
+        return new NavMap(tree);
     }
 
 
@@ -49,7 +52,7 @@ public class NavMap {
         this.focus(candidateId);
     }
 
-    public void move() {
+    public void rotate() {
 
         final List<State.Focusable> focusableList = this.focusableTree.get(this.focused.level);
 
@@ -83,7 +86,8 @@ public class NavMap {
     }
 
     private State.Focusable get(final FocusId id) {
-        return this.focusableTree.get(id.level).get(id.index);
+        return this.focusableTree.get(id.level)
+                .get(id.index);
     }
 
     private record FocusId(int level, int index) {

@@ -20,8 +20,6 @@ public interface State {
 
 
     class Tree {
-
-        // TODO: Use for reconciliation
         private Class<?> id;
         private State state;
         private List<Tree> children;
@@ -42,11 +40,10 @@ public interface State {
         }
 
 
-        //  TODO: Reconcile with the widget to avoid rebuild entire Tree.
         public <M> boolean reconcile(Widget<M> widget) {
 
             if (this.id.equals(widget.id())) {
-                // TODO: Improve this
+                // TODO: Improve this (Exists zip in java?)
                 if (this.children.size() == widget.children().size()) {
                     boolean reconciled = false;
                     for (int childIdx = 0; childIdx < this.children.size(); childIdx++) {

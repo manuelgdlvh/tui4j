@@ -1,44 +1,39 @@
 package org.tui4j.widget.variant;
 
-import org.jline.terminal.Size;
 import org.tui4j.Event;
 import org.tui4j.ShellEvent;
 import org.tui4j.Widget;
+import org.tui4j.error.RenderError;
 import org.tui4j.renderer.variant.BoxRenderer;
+import org.tui4j.support.Option;
 import org.tui4j.widget.Color;
 import org.tui4j.widget.Layout;
 import org.tui4j.widget.Point;
-import org.tui4j.widget.State;
+import org.tui4j.widget.Size;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.IntStream;
 
 
-// TODO: Check all type safe places where think about and maybe box with Direction for children's?
 public class Row<M> implements Widget<M> {
 
-
-    // TODO: Maybe Style's? and Border be one of them
-    private boolean border;
+    private final boolean border;
     private List<Widget<M>> children;
 
-    public Row() {
+    private Row(final boolean border) {
         this.children = List.of();
-        this.border = true;
+        this.border = border;
     }
 
-
-    public static class State implements org.tui4j.widget.State {
-        private static final State INSTANCE = new State();
+    public static <M> Row<M> instance() {
+        return new Row<>(false);
     }
 
-
-    public Row<M> withBorder(final boolean value) {
-        this.border = value;
-        return this;
+    public static <M> Row<M> bordered() {
+        return new Row<>(true);
     }
+
 
     public Row<M> withChild(final Widget<M> child) {
 
@@ -50,8 +45,13 @@ public class Row<M> implements Widget<M> {
         return this;
     }
 
+    public static class State implements org.tui4j.widget.State {
+        private static final State INSTANCE = new State();
+    }
+
+
     @Override
-    public void draw(State.Tree tree, Layout layout) {
+    public void draw(State.Tree tree, Layout layout) throws RenderError {
 
         final Size size = layout.size();
         final Point topLeftPoint = Point.zero();
@@ -61,28 +61,27 @@ public class Row<M> implements Widget<M> {
                     .render(layout);
         }
 
-
         if (this.children.isEmpty()) {
             return;
         }
 
-        final Size remainingSize = Size.of(size.getColumns() - 2, size.getRows() - 2);
-        final Size sizePerWidget = Size.of(remainingSize.getColumns() / this.children.size(), remainingSize.getRows());
-        Point origin = topLeftPoint.moveRight()
-                .moveDown();
+        final Size remainingSize = Size.of(size.getRows() - 2, size.getColumns() - 2).unwrap();
+        final Size sizePerWidget = Size.of(remainingSize.getRows() / this.children.size(), remainingSize.getColumns()).unwrap();
+        Point origin = topLeftPoint.moveRight().unwrap()
+                .moveDown().unwrap();
         for (int childIdx = 0; childIdx < this.children.size(); childIdx++) {
             final Widget<M> widget = this.children.get(childIdx);
             final State.Tree childTree = tree.children().get(childIdx);
 
-            final Layout childLayout = layout.split(origin, sizePerWidget);
+            final Layout childLayout = layout.split(origin, sizePerWidget).unwrap();
             widget.draw(childTree, childLayout);
 
-            origin = origin.moveRight(sizePerWidget.getColumns());
+            origin = origin.moveRight(sizePerWidget.getColumns()).unwrap();
         }
     }
 
     @Override
-    public Event<M> onShellEvent(State.Tree tree, ShellEvent event) {
+    public Option<Event<M>> onShellEvent(State.Tree tree, ShellEvent event) {
         switch (event) {
             case ShellEvent.Exit _, ShellEvent.KeyHit _ -> {
                 final List<State.Tree> treeChildren = tree.children();
@@ -92,13 +91,13 @@ public class Row<M> implements Widget<M> {
                             final State.Tree treeChild = treeChildren.get(childIdx);
                             return view.onShellEvent(treeChild, event);
                         })
-                        .filter(Objects::nonNull)
+                        .filter(Option::isSome)
                         .findFirst()
-                        .orElse(null);
+                        .orElse(Option.none());
             }
-            case ShellEvent.WindowResize windowResize -> {
+            case ShellEvent.WindowResize _ -> {
                 //noinspection unchecked
-                return (Event<M>) Event.Redraw.INSTANCE;
+                return Option.some((Event<M>) Event.Redraw.INSTANCE);
             }
         }
     }

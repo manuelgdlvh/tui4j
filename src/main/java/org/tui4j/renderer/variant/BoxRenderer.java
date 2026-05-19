@@ -1,11 +1,8 @@
 package org.tui4j.renderer.variant;
 
-import org.jline.terminal.Size;
+import org.tui4j.error.RenderError;
 import org.tui4j.renderer.Renderer;
-import org.tui4j.widget.Color;
-import org.tui4j.widget.Layout;
-import org.tui4j.widget.Line;
-import org.tui4j.widget.Point;
+import org.tui4j.widget.*;
 
 
 // TODO: Maybe Line as renderer? and move the logic outside Layout
@@ -20,7 +17,7 @@ public class BoxRenderer implements Renderer {
     }
 
     @Override
-    public void render(Layout layout) {
+    public void render(Layout layout) throws RenderError {
 
         final Point topLeftPoint = Point.zero();
         final Size size = layout.size();
@@ -29,10 +26,10 @@ public class BoxRenderer implements Renderer {
         final Point topRightPoint = new Point(0, size.getColumns() - 1);
         final Point bottomRightPoint = new Point(size.getRows() - 1, size.getColumns() - 1);
 
-        final Line leftLine = new Line.Vertical(topLeftPoint.moveDown(), size.getRows() - 2);
-        final Line rightLine = new Line.Vertical(topRightPoint.moveDown(), size.getRows() - 2);
-        final Line topLine = new Line.Horizontal(topLeftPoint.moveRight(), size.getColumns() - 2);
-        final Line bottomLine = new Line.Horizontal(bottomLeftPoint.moveRight(), size.getColumns() - 2);
+        final Line leftLine = new Line.Vertical(topLeftPoint.moveDown().unwrap(), size.getRows() - 2);
+        final Line rightLine = new Line.Vertical(topRightPoint.moveDown().unwrap(), size.getRows() - 2);
+        final Line topLine = new Line.Horizontal(topLeftPoint.moveRight().unwrap(), size.getColumns() - 2);
+        final Line bottomLine = new Line.Horizontal(bottomLeftPoint.moveRight().unwrap(), size.getColumns() - 2);
 
         layout.setPoint(topLeftPoint, new Layout.Cell(color, '┌'));
         layout.setPoint(bottomLeftPoint, new Layout.Cell(color, '└'));

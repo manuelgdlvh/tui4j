@@ -1,6 +1,7 @@
 package org.tui4j.widget;
 
-import org.jline.terminal.Size;
+import org.tui4j.error.RenderError;
+import org.tui4j.support.Result;
 
 import java.util.Arrays;
 
@@ -35,15 +36,16 @@ public record Layout(
         );
     }
 
-    public void setPoint(final Point point, final Cell cell) {
+    public Result<Result.Void, RenderError.PointOutOfBounds> setPoint(final Point point, final Cell cell) {
 
         final int rowIdx = this.offset.rowIdx() + point.rowIdx();
         final int columnIdx = this.offset.columnIdx() + point.columnIdx();
         if (rowIdx >= matrix.length || columnIdx >= matrix[0].length) {
-            throw new IllegalArgumentException();
+            return Result.err(new RenderError.PointOutOfBounds(point.rowIdx(), point.columnIdx()));
         }
 
         this.matrix[rowIdx][columnIdx] = cell;
+        return Result.empty();
     }
 
     public void setLine(final Line line, final Cell cell) {
@@ -61,28 +63,34 @@ public record Layout(
     }
 
 
-    public Layout split(Point topLeft, Size size) {
+    public Result<Layout, RenderError> split(Point topLeft, Size size) {
 
         if (size.getRows() <= 0 || size.getColumns() <= 0) {
             throw new IllegalArgumentException();
         }
 
-        final Point offset = new Point(
+        // TODO: Probably do this with map_err conversions and so on
+        final Result<Point, RenderError.PointOutOfBounds> offset = Point.of(
                 this.offset.rowIdx() + topLeft.rowIdx(),
                 this.offset.columnIdx() + topLeft.columnIdx()
         );
+        switch (offset) {
+            case Result.Err<Point, RenderError.PointOutOfBounds>(var error) -> {
+                return Result.err(error);
+            }
+            case Result.Ok<Point, RenderError.PointOutOfBounds>(Point value) -> {
+                if (value.rowIdx() + size.getRows() > matrix.length || value.columnIdx() + size.getColumns() > matrix[0].length) {
+                    return Result.err(new RenderError.InvalidLayoutSize());
+                }
 
-        if (offset.rowIdx() + size.getRows() > matrix.length || offset.columnIdx() + size.getColumns() > matrix[0].length) {
-            throw new IllegalArgumentException();
+                return Result.ok(new Layout(
+                        this.matrix,
+                        value,
+                        size
+                ));
+            }
         }
-
-        return new Layout(
-                this.matrix,
-                offset,
-                size
-        );
     }
-
 
     public String frame() {
         final StringBuilder frame = new StringBuilder(

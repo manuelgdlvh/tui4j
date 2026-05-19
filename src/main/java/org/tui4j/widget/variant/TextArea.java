@@ -1,15 +1,16 @@
 package org.tui4j.widget.variant;
 
-import org.jline.terminal.Size;
 import org.tui4j.Event;
 import org.tui4j.ShellEvent;
 import org.tui4j.Widget;
+import org.tui4j.error.RenderError;
 import org.tui4j.renderer.variant.BoxRenderer;
 import org.tui4j.renderer.variant.TextRenderer;
+import org.tui4j.support.Option;
 import org.tui4j.widget.Color;
 import org.tui4j.widget.Layout;
 import org.tui4j.widget.Point;
-import org.tui4j.widget.State;
+import org.tui4j.widget.Size;
 
 import java.util.List;
 import java.util.function.Function;
@@ -18,35 +19,44 @@ import java.util.function.Function;
 public class TextArea<M> implements Widget<M> {
 
 
-    private String title = "";
-    private String content = "";
+    private Option<String> title;
+    private final String content;
+    private Option<String> placeholder;
 
-    // TODO: Add Option
-    private Function<String, M> onInput = null;
-    private Function<String, M> onSubmit = null;
+    private Option<Function<String, M>> onInput;
+    private Option<Function<String, M>> onSubmit;
 
+
+    private TextArea(final String content) {
+        this.title = Option.none();
+        this.content = content;
+        this.placeholder = Option.none();
+        this.onInput = Option.none();
+        this.onSubmit = Option.none();
+    }
+
+    public static <M> TextArea<M> withContent(String value) {
+        return new TextArea<>(value);
+    }
 
     public TextArea<M> withTitle(String value) {
-        if (value != null) {
-            this.title = value;
-        }
+        this.title = Option.some(value);
         return this;
     }
 
-    public TextArea<M> withContent(String value) {
-        if (value != null) {
-            this.content = value;
-        }
+    public TextArea<M> withPlaceHolder(String value) {
+
+        this.placeholder = Option.some(value);
         return this;
     }
 
     public TextArea<M> onInput(Function<String, M> fn) {
-        this.onInput = fn;
+        this.onInput = Option.some(fn);
         return this;
     }
 
     public TextArea<M> onSubmit(Function<String, M> fn) {
-        this.onSubmit = fn;
+        this.onSubmit = Option.some(fn);
         return this;
     }
 
@@ -76,7 +86,7 @@ public class TextArea<M> implements Widget<M> {
 
 
     @Override
-    public void draw(State.Tree tree, Layout layout) {
+    public void draw(State.Tree tree, Layout layout) throws RenderError {
 
         //noinspection unchecked
         final State<M> state = (State<M>) tree.state();
@@ -85,27 +95,39 @@ public class TextArea<M> implements Widget<M> {
                 .withColor(state.isFocused() ? Color.RED : Color.WHITE)
                 .render(layout);
 
-        final Point titleOffset = Point.zero()
-                .moveRight((size.getColumns() - this.title.length()) / 2);
-        final Layout textLayout = layout.split(titleOffset, Size.of(this.title.length(), 1));
-        new TextRenderer(this.title)
-                .render(textLayout);
+
+        if (this.title instanceof Option.Some<String>(String value)) {
+            final Point titleOffset = Point.zero()
+                    .moveRight((size.getColumns() - value.length()) / 2).unwrap();
+            final Layout textLayout = layout.split(titleOffset, Size.of(1, value.length()).unwrap())
+                    .unwrap();
+            new TextRenderer(value)
+                    .render(textLayout);
+        }
+
+        final String text = switch (this.title) {
+            case Option.Some<String>(String value) when !value.isEmpty() -> value;
+            case Option.Some<String> _, Option.None<String> _ -> switch (this.placeholder) {
+                case Option.None<String> _ -> "";
+                case Option.Some<String>(String value) -> value;
+            };
+        };
 
         final Point contentOffset = Point.zero()
-                .moveRight().moveDown();
-        final Layout contentLayout = layout.split(contentOffset, Size.of(size.getColumns() - 2, size.getRows() - 2));
-        new TextRenderer(this.content)
+                .moveRight().unwrap().moveDown().unwrap();
+        final Layout contentLayout = layout.split(contentOffset, Size.of(size.getRows() - 2, size.getColumns() - 2).unwrap())
+                .unwrap();
+        new TextRenderer(text)
                 .render(contentLayout);
-
     }
 
     @Override
-    public Event<M> onShellEvent(State.Tree tree, ShellEvent event) {
+    public Option<Event<M>> onShellEvent(State.Tree tree, ShellEvent event) {
 
         //noinspection unchecked
         final State<M> state = (State<M>) tree.state();
         if (!state.isFocused()) {
-            return null;
+            return Option.none();
         }
 
         switch (event) {
@@ -115,24 +137,25 @@ public class TextArea<M> implements Widget<M> {
 
                 switch (keyHit.key().type()) {
                     case CHAR -> {
-                        if (this.onInput != null) {
+                        if (this.onInput instanceof Option.Some<Function<String, M>>(Function<String, M> fn)) {
                             final String content = this.content.concat(keyHit.key().value().toString());
-                            return new Event.Update<>(this.onInput.apply(content));
+                            return Option.some(new Event.Update<>(fn.apply(content)));
                         }
                     }
                     case CONTROL -> {
                         switch (keyHit.key()) {
                             case ENTER -> {
-                                if (this.onSubmit != null) {
-                                    return new Event.Update<>(this.onSubmit.apply(this.content));
+                                if (this.onSubmit instanceof Option.Some<Function<String, M>>(Function<String, M> fn)) {
+                                    return Option.some(new Event.Update<>(fn.apply(this.content)));
                                 }
-
                             }
                             case BACKSPACE -> {
-                                if (!this.content.isEmpty() && this.onInput != null) {
+                                if (!this.content.isEmpty() && this.onInput instanceof Option.Some<Function<String, M>>(
+                                        Function<String, M> fn
+                                )) {
                                     final StringBuilder content = new StringBuilder(this.content);
                                     content.deleteCharAt(content.length() - 1);
-                                    return new Event.Update<>(this.onInput.apply(content.toString()));
+                                    return Option.some(new Event.Update<>(fn.apply(content.toString())));
                                 }
 
                             }
@@ -145,11 +168,11 @@ public class TextArea<M> implements Widget<M> {
             }
             case ShellEvent.WindowResize _ -> {
                 //noinspection unchecked
-                return (Event<M>) Event.Redraw.INSTANCE;
+                return Option.some((Event<M>) Event.Redraw.INSTANCE);
             }
         }
 
-        return null;
+        return Option.none();
     }
 
     @Override

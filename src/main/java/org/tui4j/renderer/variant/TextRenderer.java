@@ -1,5 +1,6 @@
 package org.tui4j.renderer.variant;
 
+import org.tui4j.error.RenderError;
 import org.tui4j.renderer.Renderer;
 import org.tui4j.widget.Color;
 import org.tui4j.widget.Layout;
@@ -23,7 +24,7 @@ public class TextRenderer implements Renderer {
 
     // TODO: Handle text overflow
     @Override
-    public void render(Layout layout) {
+    public void render(Layout layout) throws RenderError {
 
         final char[] chars = this.content.toCharArray();
         Point point = Point.zero();
@@ -31,13 +32,13 @@ public class TextRenderer implements Renderer {
         final int maxCharsPerLine = layout.size().getColumns() - 1;
         int currentChars = 0;
         for (char item : chars) {
-
             layout.setPoint(point, new Layout.Cell(this.color, item));
             if (currentChars >= maxCharsPerLine) {
                 currentChars = 0;
-                point = point.moveDown().moveLeft(maxCharsPerLine);
+                point = point.moveDown().unwrap()
+                        .moveLeft(maxCharsPerLine).unwrap();
             } else {
-                point = point.moveRight();
+                point = point.moveRight().unwrap();
                 currentChars++;
             }
         }
