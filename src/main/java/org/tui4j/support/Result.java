@@ -6,10 +6,9 @@ public sealed interface Result<T, E extends Exception> {
 
     T unwrap() throws E;
 
-    <U> U fold(
-            Function<? super E, ? extends U> onErr,
-            Function<? super T, ? extends U> onOk
-    );
+    <U> Result<U, E> map(Function<T, U> fn);
+
+    <U> Result<U, E> andThen(Function<T, Result<U, E>> fn);
 
 
     boolean isOk();
@@ -28,11 +27,16 @@ public sealed interface Result<T, E extends Exception> {
             return this.value;
         }
 
+        @Override
+        public <U> Result<U, E> map(Function<T, U> fn) {
+            return Result.ok(fn.apply(this.value));
+        }
 
         @Override
-        public <U> U fold(Function<? super E, ? extends U> onErr, Function<? super T, ? extends U> onOk) {
-            return onOk.apply(this.value());
+        public <U> Result<U, E> andThen(Function<T, Result<U, E>> fn) {
+            return fn.apply(this.value);
         }
+
 
         @Override
         public boolean isOk() {
@@ -58,8 +62,13 @@ public sealed interface Result<T, E extends Exception> {
         }
 
         @Override
-        public <U> U fold(Function<? super E, ? extends U> onErr, Function<? super T, ? extends U> onOk) {
-            return onErr.apply(this.error());
+        public <U> Result<U, E> map(Function<T, U> fn) {
+            return Result.err(this.error);
+        }
+
+        @Override
+        public <U> Result<U, E> andThen(Function<T, Result<U, E>> fn) {
+            return Result.err(this.error);
         }
 
         @Override

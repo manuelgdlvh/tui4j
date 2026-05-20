@@ -1,6 +1,6 @@
 package org.tui4j.widget;
 
-import org.tui4j.error.RenderError;
+import org.tui4j.error.LayoutError;
 import org.tui4j.support.Result;
 
 import java.util.Arrays;
@@ -18,11 +18,6 @@ public record Layout(
 
 
     public static Layout empty(final Size size) {
-
-        if (size.getRows() <= 0 || size.getColumns() <= 0) {
-            throw new IllegalArgumentException();
-        }
-
         final Cell[][] matrix = new Cell[size.getRows()][size.getColumns()];
         for (int rowIdx = 0; rowIdx < size.getRows(); rowIdx++) {
             Arrays.fill(matrix[rowIdx], new Cell(Color.WHITE, ' '));
@@ -36,12 +31,12 @@ public record Layout(
         );
     }
 
-    public Result<Result.Void, RenderError.PointOutOfBounds> setPoint(final Point point, final Cell cell) {
+    public Result<Result.Void, LayoutError.PointOutOfBounds> setPoint(final Point point, final Cell cell) {
 
         final int rowIdx = this.offset.rowIdx() + point.rowIdx();
         final int columnIdx = this.offset.columnIdx() + point.columnIdx();
         if (rowIdx >= matrix.length || columnIdx >= matrix[0].length) {
-            return Result.err(new RenderError.PointOutOfBounds(point.rowIdx(), point.columnIdx()));
+            return Result.err(new LayoutError.PointOutOfBounds(point.rowIdx(), point.columnIdx()));
         }
 
         this.matrix[rowIdx][columnIdx] = cell;
@@ -63,24 +58,20 @@ public record Layout(
     }
 
 
-    public Result<Layout, RenderError> split(Point topLeft, Size size) {
-
-        if (size.getRows() <= 0 || size.getColumns() <= 0) {
-            throw new IllegalArgumentException();
-        }
+    public Result<Layout, LayoutError> split(Point topLeft, Size size) {
 
         // TODO: Probably do this with map_err conversions and so on
-        final Result<Point, RenderError.PointOutOfBounds> offset = Point.of(
+        final Result<Point, LayoutError.PointOutOfBounds> offset = Point.of(
                 this.offset.rowIdx() + topLeft.rowIdx(),
                 this.offset.columnIdx() + topLeft.columnIdx()
         );
         switch (offset) {
-            case Result.Err<Point, RenderError.PointOutOfBounds>(var error) -> {
+            case Result.Err<Point, LayoutError.PointOutOfBounds>(var error) -> {
                 return Result.err(error);
             }
-            case Result.Ok<Point, RenderError.PointOutOfBounds>(Point value) -> {
+            case Result.Ok<Point, LayoutError.PointOutOfBounds>(Point value) -> {
                 if (value.rowIdx() + size.getRows() > matrix.length || value.columnIdx() + size.getColumns() > matrix[0].length) {
-                    return Result.err(new RenderError.InvalidLayoutSize());
+                    return Result.err(new LayoutError.InvalidSize());
                 }
 
                 return Result.ok(new Layout(
@@ -90,6 +81,14 @@ public record Layout(
                 ));
             }
         }
+    }
+
+    public Layout constrained(Size size) {
+        return new Layout(
+                this.matrix,
+                this.offset,
+                size
+        );
     }
 
     public String frame() {

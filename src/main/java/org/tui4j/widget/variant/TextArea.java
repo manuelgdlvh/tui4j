@@ -3,14 +3,11 @@ package org.tui4j.widget.variant;
 import org.tui4j.Event;
 import org.tui4j.ShellEvent;
 import org.tui4j.Widget;
-import org.tui4j.error.RenderError;
+import org.tui4j.error.LayoutError;
 import org.tui4j.renderer.variant.BoxRenderer;
 import org.tui4j.renderer.variant.TextRenderer;
 import org.tui4j.support.Option;
-import org.tui4j.widget.Color;
-import org.tui4j.widget.Layout;
-import org.tui4j.widget.Point;
-import org.tui4j.widget.Size;
+import org.tui4j.widget.*;
 
 import java.util.List;
 import java.util.function.Function;
@@ -18,10 +15,17 @@ import java.util.function.Function;
 
 public class TextArea<M> implements Widget<M> {
 
+    private static final int MIN_HEIGHT_SIZE = 3;
+
 
     private Option<String> title;
+    private Option<Alignment.Horizontal> titleAlignment;
+
     private final String content;
     private Option<String> placeholder;
+
+    private Option<Integer> height;
+    private Option<Integer> width;
 
     private Option<Function<String, M>> onInput;
     private Option<Function<String, M>> onSubmit;
@@ -29,10 +33,14 @@ public class TextArea<M> implements Widget<M> {
 
     private TextArea(final String content) {
         this.title = Option.none();
+        this.titleAlignment = Option.none();
+
         this.content = content;
         this.placeholder = Option.none();
         this.onInput = Option.none();
         this.onSubmit = Option.none();
+        this.height = Option.none();
+        this.width = Option.none();
     }
 
     public static <M> TextArea<M> withContent(String value) {
@@ -44,9 +52,26 @@ public class TextArea<M> implements Widget<M> {
         return this;
     }
 
-    public TextArea<M> withPlaceHolder(String value) {
+    public TextArea<M> withTitle(String value, Alignment.Horizontal alignment) {
+        this.title = Option.some(value);
+        this.titleAlignment = Option.some(alignment);
+        return this;
+    }
 
+    public TextArea<M> withPlaceHolder(String value) {
         this.placeholder = Option.some(value);
+        return this;
+    }
+
+    public TextArea<M> withHeight(final int height) {
+        this.height = Option.some(Math.max(MIN_HEIGHT_SIZE, height));
+        return this;
+    }
+
+    public TextArea<M> withWidth(final int width) {
+        if (width > 0) {
+            this.width = Option.some(width);
+        }
         return this;
     }
 
@@ -65,7 +90,6 @@ public class TextArea<M> implements Widget<M> {
 
         private boolean focus = false;
         private int cursorPosition = 0;
-
 
         @Override
         public boolean isFocused() {
@@ -86,36 +110,37 @@ public class TextArea<M> implements Widget<M> {
 
 
     @Override
-    public void draw(State.Tree tree, Layout layout) throws RenderError {
+    public void draw(State.Tree tree, Layout layout) throws LayoutError {
 
         //noinspection unchecked
         final State<M> state = (State<M>) tree.state();
-        final Size size = layout.size();
         new BoxRenderer()
                 .withColor(state.isFocused() ? Color.RED : Color.WHITE)
                 .render(layout);
 
-
         if (this.title instanceof Option.Some<String>(String value)) {
-            final Point titleOffset = Point.zero()
-                    .moveRight((size.getColumns() - value.length()) / 2).unwrap();
-            final Layout textLayout = layout.split(titleOffset, Size.of(1, value.length()).unwrap())
+            final Point titleOffset = Point.zero().moveRight().unwrap();
+            final Layout textLayout = Size.of(1, layout.size().getColumns() - 1)
+                    .andThen(textSize -> layout.split(titleOffset, textSize))
                     .unwrap();
             new TextRenderer(value)
+                    .withAlignment(this.titleAlignment.orElse(Alignment.Horizontal.CENTER))
                     .render(textLayout);
         }
 
-        final String text = switch (this.title) {
-            case Option.Some<String>(String value) when !value.isEmpty() -> value;
-            case Option.Some<String> _, Option.None<String> _ -> switch (this.placeholder) {
+        final String text = switch (this.content) {
+            case String value when !value.isEmpty() -> value;
+            case String _ -> switch (this.placeholder) {
                 case Option.None<String> _ -> "";
                 case Option.Some<String>(String value) -> value;
             };
         };
 
         final Point contentOffset = Point.zero()
-                .moveRight().unwrap().moveDown().unwrap();
-        final Layout contentLayout = layout.split(contentOffset, Size.of(size.getRows() - 2, size.getColumns() - 2).unwrap())
+                .moveRight().andThen(Point::moveDown)
+                .unwrap();
+        final Layout contentLayout = Size.of(layout.size().getRows() - 2, layout.size().getColumns() - 2)
+                .andThen(contentSize -> layout.split(contentOffset, contentSize))
                 .unwrap();
         new TextRenderer(text)
                 .render(contentLayout);
@@ -180,6 +205,15 @@ public class TextArea<M> implements Widget<M> {
         final Class<?> id = this.getClass();
         final State<M> state = new State<>();
         return new State.Tree(id, state, List.of());
+    }
+
+    @Override
+    public Layout adjust(Layout layout) throws LayoutError {
+        final Size layoutSize = layout.size();
+        // TODO: support percentage?
+        final int height = Math.min(layoutSize.getRows(), this.height.orElse(layoutSize.getRows()));
+        final int width = Math.min(layoutSize.getColumns(), this.width.orElse(layoutSize.getColumns()));
+        return layout.constrained(Size.of(height, width).unwrap());
     }
 
     @Override

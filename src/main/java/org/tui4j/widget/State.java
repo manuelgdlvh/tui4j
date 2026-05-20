@@ -43,7 +43,6 @@ public interface State {
         public <M> boolean reconcile(Widget<M> widget) {
 
             if (this.id.equals(widget.id())) {
-                // TODO: Improve this (Exists zip in java?)
                 if (this.children.size() == widget.children().size()) {
                     boolean reconciled = false;
                     for (int childIdx = 0; childIdx < this.children.size(); childIdx++) {

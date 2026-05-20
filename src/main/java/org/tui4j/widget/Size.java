@@ -1,7 +1,7 @@
 package org.tui4j.widget;
 
 import org.jline.terminal.Sized;
-import org.tui4j.error.RenderError;
+import org.tui4j.error.LayoutError;
 import org.tui4j.support.Result;
 
 public class Size implements Sized {
@@ -14,9 +14,9 @@ public class Size implements Sized {
         this.columns = columns;
     }
 
-    public static Result<Size, RenderError.InvalidLayoutSize> of(int rows, int columns) {
+    public static Result<Size, LayoutError> of(int rows, int columns) {
         if (rows <= 0 || columns <= 0) {
-            return Result.err(new RenderError.InvalidLayoutSize());
+            return Result.err(new LayoutError.InvalidSize());
         }
 
         return Result.ok(new Size(rows, columns));

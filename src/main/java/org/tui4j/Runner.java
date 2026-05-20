@@ -4,7 +4,7 @@ package org.tui4j;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import org.jline.utils.InfoCmp;
-import org.tui4j.error.RenderError;
+import org.tui4j.error.LayoutError;
 import org.tui4j.event.EventStream;
 import org.tui4j.event.source.KeyReader;
 import org.tui4j.event.source.SignalHandler;
@@ -18,6 +18,7 @@ import org.tui4j.widget.State;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.Arrays;
 
 public final class Runner<M> {
 
@@ -92,20 +93,14 @@ public final class Runner<M> {
         this.terminal.puts(InfoCmp.Capability.cursor_invisible);
         this.terminal.puts(InfoCmp.Capability.cursor_home);
 
-        switch (Size.of(this.terminal.getRows(), this.terminal.getColumns())) {
-            case Result.Err<Size, RenderError.InvalidLayoutSize> _ -> {
-                return;
-            }
-            case Result.Ok<Size, RenderError.InvalidLayoutSize>(Size size) -> {
-                final Layout layout = Layout.empty(size);
-                if (Result.catching(RenderError.class, () -> view.draw(tree, layout)).isErr()) {
-                    final Layout emptyLayout = Layout.empty(size);
-                    writer.write(emptyLayout.frame());
-                } else {
-                    writer.write(layout.frame());
-                }
-
-            }
+        final Result<Layout, LayoutError> drawLayout = Size.of(this.terminal.getRows(), this.terminal.getColumns())
+                .map(Layout::empty)
+                .andThen(layout -> Result.catching(LayoutError.class, () -> view.draw(tree, layout))
+                        .map(_ -> layout));
+        switch (drawLayout) {
+            case Result.Err<Layout, LayoutError>(LayoutError error) -> //  writer.write(emptyLayout.frame());
+                    IO.println(Arrays.toString(error.getStackTrace()));
+            case Result.Ok<Layout, LayoutError>(Layout value) -> writer.write(value.frame());
         }
 
         writer.flush();

@@ -3,9 +3,10 @@ package org.tui4j.widget.variant;
 import org.tui4j.Event;
 import org.tui4j.ShellEvent;
 import org.tui4j.Widget;
-import org.tui4j.error.RenderError;
+import org.tui4j.error.LayoutError;
 import org.tui4j.renderer.variant.BoxRenderer;
 import org.tui4j.support.Option;
+import org.tui4j.support.Streams;
 import org.tui4j.widget.Color;
 import org.tui4j.widget.Layout;
 import org.tui4j.widget.Point;
@@ -51,7 +52,7 @@ public class Row<M> implements Widget<M> {
 
 
     @Override
-    public void draw(State.Tree tree, Layout layout) throws RenderError {
+    public void draw(State.Tree tree, Layout layout) throws LayoutError {
 
         final Size size = layout.size();
         final Point topLeftPoint = Point.zero();
@@ -65,18 +66,20 @@ public class Row<M> implements Widget<M> {
             return;
         }
 
-        final Size remainingSize = Size.of(size.getRows() - 2, size.getColumns() - 2).unwrap();
-        final Size sizePerWidget = Size.of(remainingSize.getRows() / this.children.size(), remainingSize.getColumns()).unwrap();
-        Point origin = topLeftPoint.moveRight().unwrap()
-                .moveDown().unwrap();
+
+        final Size assignedWidgetSize = Size.of(size.getRows() - 2, (size.getColumns() - 2) / this.children.size()).unwrap();
+        Point origin = topLeftPoint.moveRight()
+                .andThen(Point::moveDown).unwrap();
         for (int childIdx = 0; childIdx < this.children.size(); childIdx++) {
             final Widget<M> widget = this.children.get(childIdx);
             final State.Tree childTree = tree.children().get(childIdx);
 
-            final Layout childLayout = layout.split(origin, sizePerWidget).unwrap();
+            final Layout assignedLayout = layout.split(origin, assignedWidgetSize)
+                    .unwrap();
+            final Layout childLayout = widget.adjust(assignedLayout);
             widget.draw(childTree, childLayout);
 
-            origin = origin.moveRight(sizePerWidget.getColumns()).unwrap();
+            origin = origin.moveRight(assignedWidgetSize.getColumns()).unwrap();
         }
     }
 
@@ -84,13 +87,7 @@ public class Row<M> implements Widget<M> {
     public Option<Event<M>> onShellEvent(State.Tree tree, ShellEvent event) {
         switch (event) {
             case ShellEvent.Exit _, ShellEvent.KeyHit _ -> {
-                final List<State.Tree> treeChildren = tree.children();
-                return IntStream.range(0, this.children.size()).boxed()
-                        .map(childIdx -> {
-                            final Widget<M> view = children.get(childIdx);
-                            final State.Tree treeChild = treeChildren.get(childIdx);
-                            return view.onShellEvent(treeChild, event);
-                        })
+                return Streams.zip(tree.children(), this.children, (treeChild, widget) -> widget.onShellEvent(treeChild, event))
                         .filter(Option::isSome)
                         .findFirst()
                         .orElse(Option.none());
@@ -110,6 +107,11 @@ public class Row<M> implements Widget<M> {
                 .map(Widget::tree)
                 .toList();
         return new State.Tree(id, State.INSTANCE, childrenTree);
+    }
+
+    @Override
+    public Layout adjust(Layout layout) throws LayoutError {
+        return layout;
     }
 
     @Override

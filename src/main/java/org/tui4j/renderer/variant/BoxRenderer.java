@@ -1,6 +1,6 @@
 package org.tui4j.renderer.variant;
 
-import org.tui4j.error.RenderError;
+import org.tui4j.error.LayoutError;
 import org.tui4j.renderer.Renderer;
 import org.tui4j.widget.*;
 
@@ -17,7 +17,7 @@ public class BoxRenderer implements Renderer {
     }
 
     @Override
-    public void render(Layout layout) throws RenderError {
+    public void render(Layout layout) throws LayoutError {
 
         final Point topLeftPoint = Point.zero();
         final Size size = layout.size();
